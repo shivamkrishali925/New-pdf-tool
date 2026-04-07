@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToolForge — PDF & Image Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: rgba(255,255,255,0.07);
+    --accent: #ff5c35;
+    --accent2: #ff9500;
+    --blue: #4f8ef7;
+    --green: #2fd89b;
+    --purple: #a855f7;
+    --text: #f0f0f5;
+    --muted: #7070a0;
+    --card-hover: #1e1e2e;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: .4;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    height: 64px;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-cta {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s, transform .15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-cta:hover { opacity: .88; transform: translateY(-1px); }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    text-align: center;
+    padding: 100px 24px 80px;
+    overflow: hidden;
+  }
+
+  .hero-glow {
+    position: absolute;
+    top: -80px; left: 50%;
+    transform: translateX(-50%);
+    width: 700px; height: 400px;
+    background: radial-gradient(ellipse, rgba(255,92,53,.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,92,53,.12);
+    border: 1px solid rgba(255,92,53,.25);
+    color: var(--accent);
+    padding: 5px 14px;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 28px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    margin-bottom: 20px;
+  }
+
+  h1 span {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    color: var(--muted);
+    font-size: 1.1rem;
+    max-width: 520px;
+    margin: 0 auto 40px;
+    line-height: 1.6;
+  }
+
+  .search-wrap {
+    max-width: 480px;
+    margin: 0 auto 20px;
+    position: relative;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 20px 14px 48px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-wrap input:focus { border-color: rgba(255,92,53,.4); }
+
+  .search-icon {
+    position: absolute;
+    left: 16px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 48px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 2px;
+  }
+
+  /* ── FILTER TABS ── */
+  .filter-section {
+    padding: 16px 40px 0;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-section::-webkit-scrollbar { display: none; }
+
+  .filter-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 18px;
+    border-radius: 100px;
+    font-size: 0.83rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .filter-btn:hover { color: var(--text); border-color: rgba(255,255,255,.18); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .filter-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    padding: 50px 40px 0;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .section-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .section-count {
+    color: var(--muted);
+    font-size: 0.8rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2px 10px;
+    border-radius: 100px;
+  }
+
+  /* ── TOOLS GRID ── */
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  .tool-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    cursor: pointer;
+    transition: all .25s cubic-bezier(.22,.68,0,1.2);
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp .4s ease both;
+  }
+
+  .tool-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .25s;
+    border-radius: 16px;
+  }
+
+  .tool-card:hover {
+    background: var(--card-hover);
+    border-color: rgba(255,255,255,.14);
+    transform: translateY(-3px);
+    box-shadow: 0 20px 40px rgba(0,0,0,.3);
+  }
+
+  .tool-card:hover::before { opacity: 1; }
+
+  .tool-card[data-cat="pdf"]::before    { background: radial-gradient(ellipse at top left, rgba(255,92,53,.07), transparent 60%); }
+  .tool-card[data-cat="image"]::before  { background: radial-gradient(ellipse at top left, rgba(79,142,247,.07), transparent 60%); }
+  .tool-card[data-cat="convert"]::before{ background: radial-gradient(ellipse at top left, rgba(47,216,155,.07), transparent 60%); }
+  .tool-card[data-cat="edit"]::before   { background: radial-gradient(ellipse at top left, rgba(168,85,247,.07), transparent 60%); }
+
+  .tool-icon-wrap {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .tool-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 7px;
+    letter-spacing: -0.02em;
+  }
+
+  .tool-desc {
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+
+  .tool-badge {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    padding: 3px 8px;
+    border-radius: 100px;
+    text-transform: uppercase;
+  }
+
+  .badge-new  { background: rgba(47,216,155,.15); color: var(--green); }
+  .badge-hot  { background: rgba(255,92,53,.15);  color: var(--accent); }
+  .badge-free { background: rgba(79,142,247,.15); color: var(--blue); }
+
+  .tool-arrow {
+    position: absolute;
+    bottom: 20px; right: 20px;
+    color: var(--muted);
+    font-size: 1rem;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: all .2s;
+  }
+  .tool-card:hover .tool-arrow { opacity: 1; transform: translateX(0); }
+
+  /* ── FEATURE BANNER ── */
+  .feature-banner {
+    margin: 50px 40px 0;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    border: 1px solid rgba(79,142,247,.2);
+    border-radius: 20px;
+    padding: 40px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .feature-banner::before {
+    content: '';
+    position: absolute;
+    right: -60px; top: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(79,142,247,.15), transparent 70%);
+  }
+
+  .banner-text h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    letter-spacing: -0.03em;
+  }
+  .banner-text p { color: #8090c0; font-size: 0.9rem; max-width: 420px; line-height: 1.6; }
+
+  .banner-btn {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    padding: 13px 28px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity .2s, transform .15s;
+    flex-shrink: 0;
+  }
+  .banner-btn:hover { opacity: .88; transform: translateY(-1px); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    backdrop-filter: blur(12px);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 560px;
+    padding: 32px;
+    transform: translateY(20px) scale(.97);
+    transition: transform .25s cubic-bezier(.22,.68,0,1.2);
+    position: relative;
+  }
+  .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+  .modal-close {
+    position: absolute;
+    top: 20px; right: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 1.1rem;
+    transition: all .15s;
+  }
+  .modal-close:hover { color: var(--text); border-color: rgba(255,255,255,.2); }
+
+  .modal-icon {
+    width: 60px; height: 60px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+
+  .modal h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: -0.03em;
+  }
+
+  .modal-desc {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 36px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: rgba(255,255,255,.02);
+  }
+  .upload-zone:hover {
+    border-color: rgba(255,92,53,.4);
+    background: rgba(255,92,53,.04);
+  }
+
+  .upload-zone .upload-big-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .upload-zone p { color: var(--muted); font-size: 0.85rem; }
+  .upload-zone strong { color: var(--text); font-size: 0.95rem; display: block; margin-bottom: 6px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity .2s;
+  }
+  .btn-primary:hover { opacity: .88; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: 500;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .2s;
+  }
+  .btn-secondary:hover { color: var(--text); }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top: 80px;
+    border-top: 1px solid var(--border);
+    padding: 32px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: gap;
+    gap: 16px;
+  }
+
+  .footer-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .footer-links {
+    display: flex; gap: 24px;
+    list-style: none;
+  }
+  .footer-links a { color: var(--muted); font-size: 0.82rem; text-decoration: none; transition: color .2s; }
+  .footer-links a:hover { color: var(--text); }
+
+  .footer-copy { color: var(--muted); font-size: 0.78rem; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── HIDDEN / FILTER ── */
+  .tool-card.hidden { display: none; }
+
+  /* ── FILE PREVIEW ── */
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-bottom: 7px;
+    font-size: 0.83rem;
+    animation: fadeUp .2s ease both;
+  }
+  .file-item-icon { font-size: 1.2rem; flex-shrink: 0; }
+  .file-item-info { flex: 1; min-width: 0; }
+  .file-item-name { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-item-size { color: var(--muted); font-size: 0.76rem; margin-top: 1px; }
+  .file-item-remove {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 1rem; padding: 2px 6px; border-radius: 5px; transition: all .15s;
+  }
+  .file-item-remove:hover { color: var(--accent); background: rgba(255,92,53,.1); }
+  .file-thumb {
+    width: 36px; height: 36px; border-radius: 5px; object-fit: cover; flex-shrink: 0;
+  }
+  .btn-primary:not([disabled]) { opacity: 1; cursor: pointer; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    nav { padding: 0 20px; }
+    .nav-links { display: none; }
+    h1 { font-size: 2.4rem; }
+    .section, .filter-section { padding-left: 20px; padding-right: 20px; }
+    .feature-banner { flex-direction: column; margin: 40px 20px 0; padding: 28px; }
+    footer { flex-direction: column; text-align: center; padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    ToolForge
+  </div>
+  <ul class="nav-links">
+    <li><a href="#pdf-tools">PDF Tools</a></li>
+    <li><a href="#image-tools">Image Tools</a></li>
+    <li><a href="#convert">Convert</a></li>
+    <li><a href="#edit">Edit & Enhance</a></li>
+  </ul>
+  <button class="nav-cta">Try Free →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-badge">✦ 30+ Free Online Tools</div>
+  <h1>PDF & Image<br><span>Tools Reimagined</span></h1>
+  <p class="hero-sub">Convert, compress, merge, edit — every tool you need, running instantly in your browser. No uploads to servers.</p>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search tools — try 'compress', 'merge'…" autocomplete="off">
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">30+</div><div class="stat-label">Free Tools</div></div>
+    <div class="stat"><div class="stat-num">0 MB</div><div class="stat-label">Server Upload</div></div>
+    <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Browser-based</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Files Processed</div></div>
+  </div>
+</section>
+
+<!-- FILTER TABS -->
+<div class="filter-section">
+  <button class="filter-btn active" data-filter="all">✦ All Tools</button>
+  <button class="filter-btn" data-filter="pdf"><span class="filter-dot" style="background:#ff5c35"></span>PDF</button>
+  <button class="filter-btn" data-filter="image"><span class="filter-dot" style="background:#4f8ef7"></span>Image</button>
+  <button class="filter-btn" data-filter="convert"><span class="filter-dot" style="background:#2fd89b"></span>Convert</button>
+  <button class="filter-btn" data-filter="edit"><span class="filter-dot" style="background:#a855f7"></span>Edit & Enhance</button>
+</div>
+
+<!-- PDF TOOLS SECTION -->
+<section class="section" id="pdf-tools">
+  <div class="section-header">
+    <div class="section-label">📄 PDF Tools</div>
+    <div class="section-line"></div>
+    <div class="section-count">12 tools</div>
+  </div>
+  <div class="tools-grid" id="pdfGrid"></div>
+</section>
+
+<!-- IMAGE TOOLS SECTION -->
+<section class="section" id="image-tools">
+  <div class="section-header">
+    <div class="section-label">🖼️ Image Tools</div>
+    <div class="section-line"></div>
+    <div class="section-count">10 tools</div>
+  </div>
+  <div class="tools-grid" id="imgGrid"></div>
+</section>
+
+<!-- CONVERT SECTION -->
+<section class="section" id="convert">
+  <div class="section-header">
+    <div class="section-label">🔄 Convert</div>
+    <div class="section-line"></div>
+    <div class="section-count">8 tools</div>
+  </div>
+  <div class="tools-grid" id="convertGrid"></div>
+</section>
+
+<!-- FEATURE BANNER -->
+<div class="feature-banner">
+  <div class="banner-text">
+    <h2>✨ Batch Processing — Process up to 50 files at once</h2>
+    <p>Upload multiple files and apply any tool in a single click. Convert, compress, or merge hundreds of pages without waiting. Works entirely in your browser.</p>
+  </div>
+  <button class="banner-btn">Try Batch Mode →</button>
+</div>
+
+<!-- EDIT SECTION -->
+<section class="section" id="edit" style="padding-top:50px">
+  <div class="section-header">
+    <div class="section-label">✏️ Edit & Enhance</div>
+    <div class="section-line"></div>
+    <div class="section-count">8 tools</div>
+  </div>
+  <div class="tools-grid" id="editGrid"></div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo"><div class="logo-icon">⚡</div> ToolForge</div>
+  <ul class="footer-links">
+    <li><a href="#">Privacy</a></li>
+    <li><a href="#">Terms</a></li>
+    <li><a href="#">API</a></li>
+    <li><a href="#">Contact</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 ToolForge. All tools run client-side — your files never leave your device.</div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-icon" id="modalIcon"></div>
+    <h3 id="modalTitle"></h3>
+    <p class="modal-desc" id="modalDesc"></p>
+    <div id="toolOptions" style="margin-bottom:14px"></div>
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" style="display:none" multiple>
+      <div class="upload-big-icon" id="uploadIcon">☁️</div>
+      <strong id="uploadLabel">Drop files here or click to browse</strong>
+      <p id="modalFileTypes">Supports PDF, JPG, PNG, WEBP</p>
+      <div id="filePreview" style="display:none; margin-top:14px; text-align:left;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" id="modalAction" disabled style="opacity:.45;cursor:not-allowed">Select a file first</button>
+      <button class="btn-secondary" id="modalCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── TOOL DATA ── */
+const pdfTools = [
+  { icon:'🗜️', bg:'rgba(255,92,53,.15)',  color:'#ff5c35', name:'Compress PDF',   desc:'Reduce PDF file size while keeping visual quality intact.',       cat:'pdf', badge:'hot',  types:'PDF only, max 50MB' },
+  { icon:'🔗', bg:'rgba(255,149,0,.15)', color:'#ff9500', name:'Merge PDF',      desc:'Combine multiple PDFs into one document instantly.',              cat:'pdf', badge:'',    types:'Multiple PDFs' },
+  { icon:'✂️', bg:'rgba(255,92,53,.12)',  color:'#ff5c35', name:'Split PDF',      desc:'Extract specific pages or split into individual files.',           cat:'pdf', badge:'',    types:'PDF only' },
+  { icon:'🔒', bg:'rgba(168,85,247,.15)',color:'#a855f7', name:'Protect PDF',    desc:'Add a password and encryption to your PDF document.',             cat:'pdf', badge:'',    types:'PDF only' },
+  { icon:'🔓', bg:'rgba(168,85,247,.12)',color:'#a855f7', name:'Unlock PDF',     desc:'Remove password and restrictions from protected PDFs.',            cat:'pdf', badge:'',    types:'PDF only' },
+  { icon:'🔄', bg:'rgba(79,142,247,.15)',color:'#4f8ef7', name:'Rotate PDF',     desc:'Rotate one or all pages to the correct orientation.',              cat:'pdf', badge:'',    types:'PDF only' },
+  { icon:'📝', bg:'rgba(47,216,155,.15)',color:'#2fd89b', name:'Edit PDF',       desc:'Add text, annotations and highlights to any PDF.',                cat:'pdf', badge:'new', types:'PDF only' },
+  { icon:'🖋️', bg:'rgba(255,92,53,.15)',  color:'#ff5c35', name:'Sign PDF',      desc:'Draw, type or upload your digital signature to PDFs.',            cat:'pdf', badge:'new', types:'PDF only' },
+  { icon:'📋', bg:'rgba(255,149,0,.15)', color:'#ff9500', name:'PDF to Word',    desc:'Convert PDF files to editable Word documents in one click.',       cat:'pdf', badge:'hot', types:'PDF → DOCX' },
+  { icon:'📊', bg:'rgba(47,216,155,.15)',color:'#2fd89b', name:'PDF to Excel',   desc:'Extract tables from PDFs directly into spreadsheet format.',       cat:'pdf', badge:'',    types:'PDF → XLSX' },
+  { icon:'🖼️', bg:'rgba(79,142,247,.15)',color:'#4f8ef7', name:'PDF to Image',   desc:'Convert each PDF page to a high-res JPG or PNG file.',            cat:'pdf', badge:'',    types:'PDF → JPG/PNG' },
+  { icon:'📑', bg:'rgba(168,85,247,.15)',color:'#a855f7', name:'OCR PDF',        desc:'Make scanned PDFs searchable with optical character recognition.', cat:'pdf', badge:'new', types:'Scanned PDF' },
+];
+
+const imgTools = [
+  { icon:'🗜️', bg:'rgba(79,142,247,.15)',  color:'#4f8ef7', name:'Compress Image', desc:'Shrink JPG, PNG, WEBP files without visible quality loss.',       cat:'image', badge:'hot',  types:'JPG, PNG, WEBP' },
+  { icon:'📐', bg:'rgba(47,216,155,.15)',  color:'#2fd89b', name:'Resize Image',   desc:'Change image dimensions to any custom size instantly.',            cat:'image', badge:'',    types:'JPG, PNG, WEBP, GIF' },
+  { icon:'✂️', bg:'rgba(255,149,0,.15)',   color:'#ff9500', name:'Crop Image',     desc:'Crop images to a precise area or aspect ratio.',                  cat:'image', badge:'',    types:'All image formats' },
+  { icon:'🎨', bg:'rgba(168,85,247,.15)',  color:'#a855f7', name:'Remove BG',      desc:'AI-powered background removal in under a second.',                cat:'image', badge:'new', types:'JPG, PNG' },
+  { icon:'🔄', bg:'rgba(79,142,247,.12)',  color:'#4f8ef7', name:'Rotate/Flip',    desc:'Rotate by any angle or flip horizontally and vertically.',         cat:'image', badge:'',    types:'All image formats' },
+  { icon:'🌈', bg:'rgba(255,92,53,.15)',   color:'#ff5c35', name:'Image Filters',  desc:'Apply brightness, contrast, saturation and vintage filters.',      cat:'image', badge:'',    types:'JPG, PNG, WEBP' },
+  { icon:'🖊️', bg:'rgba(47,216,155,.15)',  color:'#2fd89b', name:'Add Watermark',  desc:'Stamp text or logo watermarks on single or batch images.',         cat:'image', badge:'',    types:'JPG, PNG' },
+  { icon:'⬆️', bg:'rgba(255,149,0,.15)',   color:'#ff9500', name:'Upscale Image',  desc:'AI upscaling to 2× or 4× resolution without blur.',               cat:'image', badge:'new', types:'JPG, PNG, WEBP' },
+  { icon:'📷', bg:'rgba(168,85,247,.15)',  color:'#a855f7', name:'EXIF Remover',   desc:'Strip metadata, location data and camera info from photos.',       cat:'image', badge:'',    types:'JPG only' },
+  { icon:'🖼️', bg:'rgba(79,142,247,.15)',  color:'#4f8ef7', name:'Image to PDF',   desc:'Pack one or multiple images into a single PDF document.',          cat:'image', badge:'',    types:'JPG, PNG, WEBP' },
+];
+
+const convertTools = [
+  { icon:'📸', bg:'rgba(47,216,155,.15)', color:'#2fd89b', name:'JPG to PNG',    desc:'Convert JPG images to lossless PNG format instantly.',             cat:'convert', badge:'',    types:'JPG → PNG' },
+  { icon:'🔄', bg:'rgba(255,149,0,.15)', color:'#ff9500', name:'PNG to JPG',    desc:'Flatten transparent PNGs and convert to compressed JPG.',          cat:'convert', badge:'',    types:'PNG → JPG' },
+  { icon:'🌐', bg:'rgba(79,142,247,.15)',color:'#4f8ef7', name:'WEBP to JPG',   desc:'Convert modern WEBP images to universally supported JPG.',         cat:'convert', badge:'hot', types:'WEBP → JPG' },
+  { icon:'⚡', bg:'rgba(255,92,53,.15)', color:'#ff5c35', name:'JPG to WEBP',   desc:'Shrink images massively by converting to WEBP format.',            cat:'convert', badge:'',    types:'JPG/PNG → WEBP' },
+  { icon:'📄', bg:'rgba(168,85,247,.15)',color:'#a855f7', name:'Word to PDF',   desc:'Convert DOCX files to PDF with perfect formatting.',               cat:'convert', badge:'',    types:'DOCX → PDF' },
+  { icon:'📊', bg:'rgba(47,216,155,.15)',color:'#2fd89b', name:'Excel to PDF',  desc:'Turn spreadsheets into shareable PDF reports.',                    cat:'convert', badge:'',    types:'XLSX → PDF' },
+  { icon:'🖼️', bg:'rgba(79,142,247,.15)',color:'#4f8ef7', name:'SVG to PNG',    desc:'Rasterize vector SVG files to high-res PNG at any size.',          cat:'convert', badge:'new', types:'SVG → PNG' },
+  { icon:'🎞️', bg:'rgba(255,92,53,.15)', color:'#ff5c35', name:'HEIC to JPG',   desc:'Convert iPhone HEIC photos to standard JPG format.',              cat:'convert', badge:'',    types:'HEIC → JPG' },
+];
+
+const editTools = [
+  { icon:'✏️', bg:'rgba(168,85,247,.15)', color:'#a855f7', name:'Draw on Image',   desc:'Freehand drawing, arrows and shapes on any image.',              cat:'edit', badge:'',    types:'JPG, PNG' },
+  { icon:'💬', bg:'rgba(47,216,155,.15)', color:'#2fd89b', name:'Add Text',        desc:'Place custom styled text anywhere on images or PDFs.',           cat:'edit', badge:'',    types:'JPG, PNG, PDF' },
+  { icon:'🔲', bg:'rgba(255,149,0,.15)',  color:'#ff9500', name:'Blur & Redact',   desc:'Blur faces, license plates or sensitive data in any file.',       cat:'edit', badge:'hot', types:'JPG, PNG, PDF' },
+  { icon:'🎭', bg:'rgba(79,142,247,.15)', color:'#4f8ef7', name:'Photo Collage',   desc:'Combine multiple images into a styled grid collage.',             cat:'edit', badge:'new', types:'JPG, PNG' },
+  { icon:'✨', bg:'rgba(255,92,53,.15)',  color:'#ff5c35', name:'Sharpen Photo',   desc:'Recover detail and sharpen blurry or out-of-focus images.',       cat:'edit', badge:'',    types:'JPG, PNG' },
+  { icon:'🎨', bg:'rgba(168,85,247,.12)', color:'#a855f7', name:'Color Picker',   desc:'Extract exact color palettes from any uploaded image.',           cat:'edit', badge:'',    types:'Any image' },
+  { icon:'📐', bg:'rgba(47,216,155,.12)', color:'#2fd89b', name:'Straighten',     desc:'Automatically detect and correct tilted or skewed photos.',        cat:'edit', badge:'new', types:'JPG, PNG' },
+  { icon:'🌓', bg:'rgba(255,149,0,.12)',  color:'#ff9500', name:'Adjust Levels',  desc:'Fine-tune exposure, shadows and highlights like a pro editor.',    cat:'edit', badge:'',    types:'JPG, PNG, WEBP' },
+];
+
+/* ── RENDER TOOLS ── */
+function buildCard(tool) {
+  const badgeHtml = tool.badge ? `<span class="tool-badge badge-${tool.badge}">${tool.badge}</span>` : '';
+  return `
+    <div class="tool-card" data-cat="${tool.cat}" data-name="${tool.name.toLowerCase()}" data-desc="${tool.desc.toLowerCase()}"
+         onclick="openModal('${tool.icon}','${tool.bg}','${tool.name}','${tool.desc}','${tool.types}')">
+      ${badgeHtml}
+      <div class="tool-icon-wrap" style="background:${tool.bg}; color:${tool.color}">${tool.icon}</div>
+      <div class="tool-name">${tool.name}</div>
+      <div class="tool-desc">${tool.desc}</div>
+      <span class="tool-arrow">→</span>
+    </div>`;
+}
+
+document.getElementById('pdfGrid').innerHTML    = pdfTools.map(buildCard).join('');
+document.getElementById('imgGrid').innerHTML    = imgTools.map(buildCard).join('');
+document.getElementById('convertGrid').innerHTML = convertTools.map(buildCard).join('');
+document.getElementById('editGrid').innerHTML   = editTools.map(buildCard).join('');
+
+/* ── STAGGERED ANIMATION ── */
+document.querySelectorAll('.tool-card').forEach((card, i) => {
+  card.style.animationDelay = `${(i % 12) * 0.04}s`;
+});
+
+/* ── FILTER ── */
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.dataset.filter;
+    document.querySelectorAll('.tool-card').forEach(c => {
+      c.classList.toggle('hidden', f !== 'all' && c.dataset.cat !== f);
+    });
+  });
+});
+
+/* ── SEARCH ── */
+document.getElementById('searchInput').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.tool-card').forEach(c => {
+    const match = !q || c.dataset.name.includes(q) || c.dataset.desc.includes(q) || c.dataset.cat.includes(q);
+    c.classList.toggle('hidden', !match);
+  });
+});
+
+/* ── MODAL & FILE UPLOAD ── */
+let selectedFiles = [];
+let currentToolName = '';
+
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+function fileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = { pdf:'📄', jpg:'🖼️', jpeg:'🖼️', png:'🖼️', webp:'🖼️', gif:'🖼️',
+                docx:'📝', xlsx:'📊', svg:'🎨', heic:'📷', bmp:'🖼️', tiff:'🖼️' };
+  return map[ext] || '📁';
+}
+
+function renderPreviews() {
+  const preview = document.getElementById('filePreview');
+  const btn = document.getElementById('modalAction');
+  const uploadIcon = document.getElementById('uploadIcon');
+  const uploadLabel = document.getElementById('uploadLabel');
+
+  if (!selectedFiles.length) {
+    preview.style.display = 'none';
+    uploadIcon.textContent = '☁️';
+    uploadLabel.textContent = 'Drop files here or click to browse';
+    btn.disabled = true;
+    btn.style.opacity = '.45';
+    btn.style.cursor = 'not-allowed';
+    btn.textContent = 'Select a file first';
+    return;
+  }
+
+  uploadIcon.textContent = '';
+  uploadLabel.textContent = '';
+  preview.style.display = 'block';
+  preview.innerHTML = selectedFiles.map((f, i) => {
+    const isImage = f.type.startsWith('image/');
+    const thumbId = `thumb_${i}`;
+    return `<div class="file-item">
+      ${isImage
+        ? `<img class="file-thumb" id="${thumbId}" src="" alt="">`
+        : `<span class="file-item-icon">${fileIcon(f.name)}</span>`}
+      <div class="file-item-info">
+        <div class="file-item-name">${f.name}</div>
+        <div class="file-item-size">${formatBytes(f.size)}</div>
+      </div>
+      <button class="file-item-remove" onclick="removeFile(${i})" title="Remove">✕</button>
+    </div>`;
+  }).join('');
+
+  // Load image thumbnails
+  selectedFiles.forEach((f, i) => {
+    if (f.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById(`thumb_${i}`);
+        if (img) img.src = e.target.result;
+      };
+      reader.readAsDataURL(f);
+    }
+  });
+
+  btn.disabled = false;
+  btn.style.opacity = '1';
+  btn.style.cursor = 'pointer';
+  btn.textContent = `Process ${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''} with ${currentToolName} →`;
+}
+
+function removeFile(idx) {
+  selectedFiles.splice(idx, 1);
+  renderPreviews();
+  // If no files left, show the zone hint again
+  if (!selectedFiles.length) {
+    document.getElementById('uploadIcon').textContent = '☁️';
+    document.getElementById('uploadLabel').textContent = 'Drop files here or click to browse';
+  }
+}
+
+function addFiles(newFiles) {
+  for (const f of newFiles) {
+    if (!selectedFiles.find(x => x.name === f.name && x.size === f.size)) {
+      selectedFiles.push(f);
+    }
+  }
+  renderPreviews();
+}
+
+function openModal(icon, bg, name, desc, types) {
+  currentToolName = name;
+  selectedFiles = [];
+
+  document.getElementById('modalIcon').textContent = icon;
+  document.getElementById('modalIcon').style.background = bg;
+  document.getElementById('modalTitle').textContent = name;
+  document.getElementById('modalDesc').textContent = desc;
+  document.getElementById('modalFileTypes').textContent = 'Accepts: ' + types;
+  document.getElementById('uploadIcon').textContent = '☁️';
+  document.getElementById('uploadLabel').textContent = 'Drop files here or click to browse';
+  document.getElementById('filePreview').style.display = 'none';
+  document.getElementById('filePreview').innerHTML = '';
+
+  // Set file input accept based on type string
+  const input = document.getElementById('fileInput');
+  if (types.toLowerCase().includes('pdf') && !types.toLowerCase().includes('jpg')) {
+    input.accept = '.pdf';
+    input.multiple = false;
+  } else if (types.toLowerCase().includes('multiple pdf') || name.toLowerCase().includes('merge')) {
+    input.accept = '.pdf';
+    input.multiple = true;
+  } else if (types.toLowerCase().includes('jpg') || types.toLowerCase().includes('png') || types.toLowerCase().includes('image')) {
+    input.accept = 'image/*';
+    input.multiple = true;
+  } else {
+    input.accept = '*/*';
+    input.multiple = true;
+  }
+
+  renderPreviews();
+  renderToolOptions(name);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  selectedFiles = [];
+}
+
+/* Click on drop zone opens file picker */
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('click', e => {
+  if (e.target.classList.contains('file-item-remove')) return;
+  document.getElementById('fileInput').click();
+});
+
+/* File input change */
+document.getElementById('fileInput').addEventListener('change', e => {
+  addFiles(Array.from(e.target.files));
+  e.target.value = ''; // reset so same file can be re-added
+});
+
+/* Drag & Drop */
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.style.borderColor = 'rgba(255,92,53,.55)';
+  dropZone.style.background = 'rgba(255,92,53,.05)';
+});
+dropZone.addEventListener('dragleave', () => {
+  dropZone.style.borderColor = '';
+  dropZone.style.background = '';
+});
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.style.borderColor = '';
+  dropZone.style.background = '';
+  addFiles(Array.from(e.dataTransfer.files));
+});
+
+/* ── PROCESS ENGINE ── */
+document.getElementById('modalAction').addEventListener('click', async () => {
+  if (!selectedFiles.length) return;
+  const btn = document.getElementById('modalAction');
+  btn.textContent = '⏳ Processing…';
+  btn.disabled = true;
+  btn.style.opacity = '.6';
+  try {
+    await processFiles(currentToolName, selectedFiles);
+  } catch(err) {
+    showToast('❌ Error: ' + err.message);
+    btn.disabled = false; btn.style.opacity = '1';
+    btn.textContent = `Process ${selectedFiles.length} file(s) with ${currentToolName} →`;
+  }
+});
+
+/* Extra options rendered inside modal for certain tools */
+let toolOptions = {};
+function renderToolOptions(name) {
+  const wrap = document.getElementById('toolOptions');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  toolOptions = {};
+  const opt = (label, id, type, val, extra='') => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:10px;';
+    row.innerHTML = `<label style="color:var(--muted);font-size:.83rem;min-width:90px">${label}</label>
+      <input id="${id}" type="${type}" value="${val}" ${extra}
+        style="background:var(--surface);border:1px solid var(--border);color:var(--text);
+               padding:6px 10px;border-radius:8px;font-size:.85rem;font-family:inherit;outline:none;flex:1">`;
+    wrap.appendChild(row);
+    document.getElementById(id).addEventListener('input', e => { toolOptions[id] = e.target.value; });
+    toolOptions[id] = val;
+  };
+  const sel = (label, id, options, def) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:10px;';
+    const optHtml = options.map(o => `<option value="${o.v}" ${o.v===def?'selected':''}>${o.l}</option>`).join('');
+    row.innerHTML = `<label style="color:var(--muted);font-size:.83rem;min-width:90px">${label}</label>
+      <select id="${id}" style="background:var(--surface);border:1px solid var(--border);color:var(--text);
+        padding:6px 10px;border-radius:8px;font-size:.85rem;font-family:inherit;outline:none;flex:1">${optHtml}</select>`;
+    wrap.appendChild(row);
+    document.getElementById(id).addEventListener('change', e => { toolOptions[id] = e.target.value; });
+    toolOptions[id] = def;
+  };
+  const n = name.toLowerCase();
+  if (n.includes('compress image')) {
+    sel('Quality', 'quality', [{v:'0.9',l:'High (90%)'},{v:'0.7',l:'Medium (70%)'},{v:'0.5',l:'Low (50%)'},{v:'0.3',l:'Very Low (30%)'}], '0.7');
+    sel('Format', 'fmt', [{v:'image/jpeg',l:'JPG'},{v:'image/webp',l:'WEBP'},{v:'image/png',l:'PNG'}], 'image/jpeg');
+  } else if (n.includes('resize image')) {
+    opt('Width (px)', 'rw', 'number', '800', 'min="1" max="8000"');
+    opt('Height (px)', 'rh', 'number', '600', 'min="1" max="8000"');
+    sel('Fit', 'rfit', [{v:'stretch',l:'Stretch'},{v:'contain',l:'Contain (keep ratio)'}], 'stretch');
+  } else if (n.includes('rotate') && !n.includes('pdf')) {
+    sel('Angle', 'angle', [{v:'90',l:'90° CW'},{v:'180',l:'180°'},{v:'270',l:'270° CW (90° CCW)'},{v:'-1',l:'Flip Horizontal'},{v:'-2',l:'Flip Vertical'}], '90');
+  } else if (n.includes('jpg to png')) {
+    sel('Format', 'fmt', [{v:'image/png',l:'PNG'}], 'image/png');
+  } else if (n.includes('png to jpg')) {
+    sel('Quality', 'quality', [{v:'0.9',l:'High (90%)'},{v:'0.7',l:'Medium (70%)'}], '0.9');
+    sel('Format', 'fmt', [{v:'image/jpeg',l:'JPG'}], 'image/jpeg');
+  } else if (n.includes('jpg to webp') || n.includes('webp to jpg')) {
+    sel('Quality', 'quality', [{v:'0.9',l:'High (90%)'},{v:'0.7',l:'Medium (70%)'},{v:'0.5',l:'Low (50%)'}], '0.7');
+    const fmt = n.includes('to webp') ? 'image/webp' : 'image/jpeg';
+    sel('Format', 'fmt', [{v:fmt, l: n.includes('to webp')?'WEBP':'JPG'}], fmt);
+  } else if (n.includes('image filters')) {
+    sel('Filter', 'filter', [
+      {v:'grayscale',l:'Grayscale'},{v:'sepia',l:'Sepia'},{v:'invert',l:'Invert'},
+      {v:'brightness',l:'Brighten'},{v:'contrast',l:'High Contrast'},{v:'saturate',l:'Vivid Saturate'}
+    ], 'grayscale');
+  } else if (n.includes('sharpen')) {
+    sel('Strength', 'sharp', [{v:'mild',l:'Mild'},{v:'strong',l:'Strong'}], 'mild');
+  } else if (n.includes('svg to png')) {
+    opt('Width (px)', 'rw', 'number', '1200', 'min="100" max="8000"');
+  } else if (n.includes('add watermark')) {
+    opt('Text', 'wmtext', 'text', 'CONFIDENTIAL');
+    sel('Position', 'wmpos', [{v:'center',l:'Center'},{v:'bottomright',l:'Bottom Right'},{v:'bottomleft',l:'Bottom Left'}], 'center');
+    sel('Opacity', 'wmopacity', [{v:'0.15',l:'Light'},{v:'0.35',l:'Medium'},{v:'0.6',l:'Heavy'}], '0.35');
+  } else if (n.includes('image to pdf')) {
+    sel('Page Size', 'pagesize', [{v:'a4',l:'A4'},{v:'letter',l:'Letter'},{v:'fit',l:'Fit to Image'}], 'a4');
+  } else if (n.includes('crop')) {
+    opt('X (px)', 'cx', 'number', '0', 'min="0"');
+    opt('Y (px)', 'cy', 'number', '0', 'min="0"');
+    opt('Width (px)', 'cw', 'number', '400', 'min="1"');
+    opt('Height (px)', 'ch', 'number', '300', 'min="1"');
+  }
+}
+
+async function processFiles(toolName, files) {
+  const n = toolName.toLowerCase();
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const base = file.name.replace(/\.[^.]+$/, '');
+
+    if (n.includes('compress image') || n.includes('jpg to png') || n.includes('png to jpg') ||
+        n.includes('jpg to webp') || n.includes('webp to jpg') || n.includes('image filters') ||
+        n.includes('sharpen') || n.includes('rotate') || n.includes('add watermark') || n.includes('crop')) {
+      await processImageCanvas(file, base, n);
+    } else if (n.includes('resize image')) {
+      await resizeImage(file, base);
+    } else if (n.includes('svg to png')) {
+      await svgToPng(file, base);
+    } else if (n.includes('exif')) {
+      await stripExif(file, base);
+    } else if (n.includes('image to pdf')) {
+      await imageToPdf(file, base);
+    } else if (n.includes('color picker')) {
+      await colorPicker(file);
+      return; // color picker shows UI, no download
+    } else {
+      showToast(`ℹ️ "${toolName}" requires server-side processing (not available in demo). File: ${file.name}`);
+      closeModal(); return;
+    }
+  }
+  closeModal();
+  showToast(`✅ ${files.length} file(s) processed & downloaded!`);
+}
+
+/* ── CANVAS HELPERS ── */
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+
+function canvasToBlob(canvas, mime, quality) {
+  return new Promise(res => canvas.toBlob(res, mime, quality));
+}
+
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function processImageCanvas(file, base, n) {
+  let img;
+  // SVG loaded differently
+  if (file.type === 'image/svg+xml') { img = await loadImage(file); }
+  else img = await loadImage(file);
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // CROP
+  if (n.includes('crop')) {
+    const cx = parseInt(toolOptions.cx)||0, cy = parseInt(toolOptions.cy)||0;
+    const cw = Math.min(parseInt(toolOptions.cw)||img.width, img.width - cx);
+    const ch = Math.min(parseInt(toolOptions.ch)||img.height, img.height - cy);
+    canvas.width = cw; canvas.height = ch;
+    ctx.drawImage(img, cx, cy, cw, ch, 0, 0, cw, ch);
+    const blob = await canvasToBlob(canvas, 'image/png', 1);
+    return downloadBlob(blob, base + '_cropped.png');
+  }
+
+  // ROTATE / FLIP
+  if (n.includes('rotate') && !n.includes('pdf')) {
+    const angle = parseInt(toolOptions.angle)||90;
+    if (angle === -1) { // flip H
+      canvas.width = img.width; canvas.height = img.height;
+      ctx.translate(img.width, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0);
+    } else if (angle === -2) { // flip V
+      canvas.width = img.width; canvas.height = img.height;
+      ctx.translate(0, img.height); ctx.scale(1, -1); ctx.drawImage(img, 0, 0);
+    } else {
+      const rad = angle * Math.PI / 180;
+      if (angle === 90 || angle === 270) { canvas.width = img.height; canvas.height = img.width; }
+      else { canvas.width = img.width; canvas.height = img.height; }
+      ctx.translate(canvas.width/2, canvas.height/2);
+      ctx.rotate(rad);
+      ctx.drawImage(img, -img.width/2, -img.height/2);
+    }
+    const blob = await canvasToBlob(canvas, 'image/png', 1);
+    return downloadBlob(blob, base + '_rotated.png');
+  }
+
+  // WATERMARK
+  if (n.includes('watermark')) {
+    canvas.width = img.width; canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+    const text = toolOptions.wmtext || 'WATERMARK';
+    const pos = toolOptions.wmpos || 'center';
+    const opacity = parseFloat(toolOptions.wmopacity)||0.35;
+    const fontSize = Math.max(24, Math.floor(Math.min(img.width, img.height) / 8));
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (pos === 'center') {
+      ctx.translate(img.width/2, img.height/2); ctx.rotate(-0.4);
+    } else if (pos === 'bottomright') {
+      ctx.translate(img.width - fontSize*2, img.height - fontSize);
+    } else {
+      ctx.translate(fontSize*2, img.height - fontSize);
+    }
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+    return downloadBlob(blob, base + '_watermarked.jpg');
+  }
+
+  // FILTERS
+  if (n.includes('image filters')) {
+    canvas.width = img.width; canvas.height = img.height;
+    const filter = toolOptions.filter || 'grayscale';
+    const filterMap = {
+      grayscale:'grayscale(100%)', sepia:'sepia(100%)', invert:'invert(100%)',
+      brightness:'brightness(140%)', contrast:'contrast(180%)', saturate:'saturate(250%)'
+    };
+    ctx.filter = filterMap[filter] || 'none';
+    ctx.drawImage(img, 0, 0);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.9);
+    return downloadBlob(blob, `${base}_${filter}.jpg`);
+  }
+
+  // SHARPEN (unsharp mask via convolution)
+  if (n.includes('sharpen')) {
+    canvas.width = img.width; canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imageData.data;
+    const w = canvas.width, h = canvas.height;
+    const out = new Uint8ClampedArray(d);
+    const strength = toolOptions.sharp === 'strong' ? 1.5 : 0.6;
+    // Simple laplacian sharpening
+    const kernel = [0,-1,0,-1,4+1/strength,-1,0,-1,0];
+    for (let y=1;y<h-1;y++) for (let x=1;x<w-1;x++) {
+      const idx=(y*w+x)*4;
+      for (let c=0;c<3;c++) {
+        let v=0;
+        for (let ky=-1;ky<=1;ky++) for (let kx=-1;kx<=1;kx++) {
+          v+=d[((y+ky)*w+(x+kx))*4+c]*kernel[(ky+1)*3+(kx+1)];
+        }
+        out[idx+c]=Math.min(255,Math.max(0,d[idx+c]+v*strength));
+      }
+      out[idx+3]=d[idx+3];
+    }
+    ctx.putImageData(new ImageData(out, w, h), 0, 0);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+    return downloadBlob(blob, base + '_sharpened.jpg');
+  }
+
+  // COMPRESS / FORMAT CONVERT (default)
+  canvas.width = img.width; canvas.height = img.height;
+  ctx.drawImage(img, 0, 0);
+  const fmt = toolOptions.fmt || 'image/jpeg';
+  const quality = parseFloat(toolOptions.quality)||0.8;
+  const extMap = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+  const ext = extMap[fmt] || 'jpg';
+  const blob = await canvasToBlob(canvas, fmt, quality);
+  downloadBlob(blob, `${base}_converted.${ext}`);
+}
+
+async function resizeImage(file, base) {
+  const img = await loadImage(file);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const tw = parseInt(toolOptions.rw)||800;
+  const th = parseInt(toolOptions.rh)||600;
+  const fit = toolOptions.rfit || 'stretch';
+  if (fit === 'contain') {
+    const ratio = Math.min(tw/img.width, th/img.height);
+    canvas.width = Math.round(img.width*ratio);
+    canvas.height = Math.round(img.height*ratio);
+  } else {
+    canvas.width = tw; canvas.height = th;
+  }
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+  downloadBlob(blob, `${base}_${canvas.width}x${canvas.height}.jpg`);
+}
+
+async function svgToPng(file, base) {
+  const text = await file.text();
+  const w = parseInt(toolOptions.rw)||1200;
+  const blob2 = new Blob([text], {type:'image/svg+xml'});
+  const url = URL.createObjectURL(blob2);
+  const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+  const canvas = document.createElement('canvas');
+  const ratio = img.height/img.width||1;
+  canvas.width = w; canvas.height = Math.round(w*ratio);
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(url);
+  const blob = await canvasToBlob(canvas, 'image/png', 1);
+  downloadBlob(blob, base + '.png');
+}
+
+async function stripExif(file, base) {
+  // Re-draw image through canvas to strip all metadata
+  const img = await loadImage(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width; canvas.height = img.height;
+  canvas.getContext('2d').drawImage(img, 0, 0);
+  const blob = await canvasToBlob(canvas, 'image/jpeg', 0.97);
+  downloadBlob(blob, base + '_clean.jpg');
+}
+
+async function imageToPdf(file, base) {
+  // Build a minimal valid PDF with the image embedded as JPEG
+  const img = await loadImage(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width; canvas.height = img.height;
+  canvas.getContext('2d').drawImage(img, 0, 0);
+
+  // Convert to base64 JPEG
+  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const b64 = jpegDataUrl.split(',')[1];
+
+  // Page dimensions: A4 = 595x842 pts, scale image to fit
+  const pgW = 595, pgH = 842;
+  const scale = Math.min(pgW / img.width, pgH / img.height);
+  const iW = Math.round(img.width * scale);
+  const iH = Math.round(img.height * scale);
+  const iX = Math.round((pgW - iW) / 2);
+  const iY = Math.round((pgH - iH) / 2);
+
+  // Build minimal PDF manually
+  const imgBytes = atob(b64);
+  const imgLen = imgBytes.length;
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [];
+
+  const obj = (n, content) => {
+    offsets[n] = pdf.length;
+    pdf += `${n} 0 obj\n${content}\nendobj\n`;
+  };
+
+  obj(1, '<</Type /Catalog /Pages 2 0 R>>');
+  obj(2, `<</Type /Pages /Kids [3 0 R] /Count 1>>`);
+  obj(3, `<</Type /Page /Parent 2 0 R /MediaBox [0 0 ${pgW} ${pgH}]\n/Contents 4 0 R /Resources <</XObject <</Im1 5 0 R>>>>>>`);
+
+  const stream = `q\n${iW} 0 0 ${iH} ${iX} ${iY} cm\n/Im1 Do\nQ`;
+  obj(4, `<</Length ${stream.length}>>\nstream\n${stream}\nendstream`);
+
+  // Image object — we'll append binary after
+  offsets[5] = pdf.length;
+  const imgHeader = `5 0 obj\n<</Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height}\n/ColorSpace /DeviceRGB /BitsPerComponent 8\n/Filter /DCTDecode /Length ${imgLen}>>\nstream\n`;
+  const imgFooter = `\nendstream\nendobj\n`;
+
+  // Cross-reference table
+  const xrefPos = pdf.length + imgHeader.length + imgLen + imgFooter.length;
+  const xrefStr = `xref\n0 6\n0000000000 65535 f \n` +
+    [1,2,3,4,5].map(i => String(offsets[i]).padStart(10,'0') + ' 00000 n ').join('\n') +
+    `\ntrailer\n<</Size 6 /Root 1 0 R>>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  // Assemble as Uint8Array
+  const enc = new TextEncoder();
+  const part1 = enc.encode(pdf + imgHeader);
+  const imgBin = new Uint8Array(imgLen);
+  for (let i=0;i<imgLen;i++) imgBin[i] = imgBytes.charCodeAt(i);
+  const part2 = enc.encode(imgFooter + xrefStr);
+
+  const total = part1.length + imgBin.length + part2.length;
+  const out = new Uint8Array(total);
+  out.set(part1, 0);
+  out.set(imgBin, part1.length);
+  out.set(part2, part1.length + imgBin.length);
+
+  const pdfBlob = new Blob([out], {type:'application/pdf'});
+  downloadBlob(pdfBlob, base + '.pdf');
+}
+
+async function colorPicker(file) {
+  const img = await loadImage(file);
+  const canvas = document.createElement('canvas');
+  const size = Math.min(img.width, img.height, 300);
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, size, size);
+  const data = ctx.getImageData(0, 0, size, size).data;
+
+  // Sample 20 colors
+  const colors = new Map();
+  const step = Math.floor((size*size) / 500);
+  for (let i=0; i<data.length; i+=step*4) {
+    const r=data[i],g=data[i+1],b=data[i+2];
+    const qr=Math.round(r/32)*32, qg=Math.round(g/32)*32, qb=Math.round(b/32)*32;
+    const key=`${qr},${qg},${qb}`;
+    colors.set(key, (colors.get(key)||0)+1);
+  }
+  const top = [...colors.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12)
+    .map(([k])=>{ const [r,g,b]=k.split(',').map(Number);
+      return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`; });
+
+  // Show palette in modal
+  document.getElementById('filePreview').style.display = 'block';
+  document.getElementById('filePreview').innerHTML = `
+    <div style="margin-bottom:8px;color:var(--muted);font-size:.82rem">Dominant colors extracted:</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      ${top.map(c=>`<div title="${c}" style="width:44px;height:44px;border-radius:8px;background:${c};
+        border:2px solid rgba(255,255,255,.1);cursor:pointer;position:relative;" onclick="copyColor('${c}')">
+        <span style="position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);
+          font-size:.65rem;color:var(--muted);white-space:nowrap">${c}</span></div>`).join('')}
+    </div>`;
+  const btn = document.getElementById('modalAction');
+  btn.disabled = false; btn.style.opacity='1'; btn.style.cursor='pointer';
+  btn.textContent = 'Copy All Colors';
+  btn.onclick = () => { navigator.clipboard?.writeText(top.join(', ')); showToast('✅ Colors copied!'); };
+}
+
+window.copyColor = function(c) { navigator.clipboard?.writeText(c); showToast(`✅ Copied ${c}`); };
+
+/* ── TOAST ── */
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  Object.assign(t.style, {
+    position:'fixed', bottom:'28px', left:'50%', transform:'translateX(-50%) translateY(20px)',
+    background:'#1e1e2e', border:'1px solid rgba(255,255,255,.12)', color:'#f0f0f5',
+    padding:'12px 22px', borderRadius:'12px', fontSize:'.88rem', zIndex:'9999',
+    boxShadow:'0 8px 30px rgba(0,0,0,.4)', transition:'all .3s', whiteSpace:'nowrap',
+    maxWidth:'90vw', overflow:'hidden', textOverflow:'ellipsis', opacity:'0'
+  });
+  document.body.appendChild(t);
+  requestAnimationFrame(() => { t.style.transform='translateX(-50%) translateY(0)'; t.style.opacity='1'; });
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(-50%) translateY(10px)';
+    setTimeout(()=>t.remove(), 300); }, 3500);
+}
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
